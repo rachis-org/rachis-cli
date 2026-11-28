@@ -857,6 +857,29 @@ class TestPeek(unittest.TestCase):
         self.assertEqual(result.output.count('\t'), 9)
         self.assertEqual(result.output.count('\n'), 3)
 
+    def test_duplicate_basenames(self):
+        with self.runner.isolated_filesystem(temp_dir=self.tempdir):
+            os.mkdir('a')
+            os.mkdir('b')
+            first = os.path.join('a', 'artifact.qza')
+            second = os.path.join('b', 'artifact.qza')
+            shutil.copyfile(self.artifact, first)
+            shutil.copyfile(self.ints, second)
+            filenames = [first, second, os.path.basename(self.viz)]
+            uuids = [Result.peek(path).uuid for path in
+                     (self.artifact, self.ints, self.viz)]
+
+            for flags in ([], ['--tsv']):
+                with self.subTest(flags=flags):
+                    result = self.runner.invoke(
+                        tools, ['peek', *flags, first, second, self.viz])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    header, *lines = result.output.splitlines()
+                    self.assertTrue(header.startswith('Filename'))
+                    rows = [line.split() for line in lines]
+                    self.assertEqual([row[0] for row in rows], filenames)
+                    self.assertEqual([row[2] for row in rows], uuids)
+
 
 class TestListTypes(unittest.TestCase):
     def setUp(self):
