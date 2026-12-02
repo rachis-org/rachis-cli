@@ -258,6 +258,8 @@ class ActionCommand(BaseCommandMixin, click.Command):
 
         self._inputs, self._params, self._outputs = \
             self._build_generated_options()
+        generated_options = [*self._inputs, *self._params, *self._outputs]
+        self._option_lookup = {opt.name: opt for opt in generated_options}
 
         self._misc = [
             click.Option(['--output-dir'],
@@ -315,7 +317,7 @@ class ActionCommand(BaseCommandMixin, click.Command):
                               'globally accessible to all nodes in the '
                               'cluster.')])
 
-        options = [*self._inputs, *self._params, *self._outputs, *self._misc]
+        options = [*generated_options, *self._misc]
         help_ = [action['description']]
 
         if self.action['deprecated']:
@@ -467,16 +469,14 @@ class ActionCommand(BaseCommandMixin, click.Command):
 
         arguments = {}
         init_outputs = {}
-        for key, value in kwargs.items():
-            prefix, *parts = key.split('_')
-            key = '_'.join(parts)
+        for dest, value in kwargs.items():
+            option = self._option_lookup[dest]
+            prefix, key = option.q2_prefix, option.q2_name
 
             if prefix == 'o':
                 if value is None:
                     value = os.path.join(output_dir, key)
                 init_outputs[key] = value
-            elif prefix == 'm':
-                arguments[key[:-len('_file')]] = value
             # Make sure our inputs are backed by the cache we are using. This
             # is necessary for HPCs where our input .qzas may be in a location
             # that is not globally accessible to the cluster. The user should

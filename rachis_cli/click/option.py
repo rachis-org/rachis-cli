@@ -22,6 +22,7 @@ class GeneratedOption(click.Option):
 
         if metadata is not None:
             prefix = 'm'
+        dest = f'{prefix}_{name}'
         if multiple is not None:
             if multiple == 'list':
                 multiple = list
@@ -39,7 +40,9 @@ class GeneratedOption(click.Option):
             opt = f'--{prefix}-{cli_name}-file'
             if metadata == 'column':
                 self.q2_extra_dest, self.q2_extra_opts, _ = \
-                    self._parse_decls([f'--{prefix}-{cli_name}-column'], True)
+                    self._parse_decls([f'--{prefix}-{cli_name}-column',
+                                       f'{dest}_column'], True)
+            dest += '_file'
         else:
             cli_name = rachis_cli.util.to_cli_name(name)
             opt = f'--{prefix}-{cli_name}'
@@ -47,7 +50,9 @@ class GeneratedOption(click.Option):
         click_type = QIIME2Type(ast, repr, is_output=prefix == 'o')
         attrs['metavar'] = metavar
         attrs['multiple'] = multiple is not None
-        attrs['param_decls'] = [opt]
+        # Click lowercases inferred destination names. Declare each explicitly
+        # so names that differ only in case remain distinct.
+        attrs['param_decls'] = [opt, dest]
         attrs['required'] = default is NoDefault
         attrs['help'] = self._add_default(description, default)
         if default is not NoDefault:

@@ -14,6 +14,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 import unittest.mock
 
@@ -29,7 +30,7 @@ from rachis.sdk import Artifact, Visualization, ResultCollection
 
 from rachis_cli.builtin.info import info
 from rachis_cli.builtin.tools import tools
-from rachis_cli.commands import PluginCommand, RootCommand
+from rachis_cli.commands import ActionCommand, PluginCommand, RootCommand
 from rachis_cli.click.type import QIIME2Type
 from rachis_cli.core.state import get_plugin_state
 from rachis_cli.util import (
@@ -601,6 +602,39 @@ class CliTests(unittest.TestCase):
                 base_command + ['--quiet'], capture_output=True, text=True
             )
             self.assertNotIn('This is an important warning', output.stderr)
+
+
+class TestParameterCasing(unittest.TestCase):
+    def test_generated_options_keep_parameter_and_output_names(self):
+        plugin = get_plugin_state(get_dummy_plugin())
+        action = plugin['actions']['params_only_method']
+        age = next(item for item in action['signature']
+                   if item['name'] == 'age')
+        action['signature'].append({**age, 'name': 'Age'})
+        for item in action['signature']:
+            if item['type'] == 'output':
+                item['name'] = 'MappingOut'
+        command = ActionCommand('params-only-method', plugin, action)
+        action_stub = SimpleNamespace(plugin_id='dummy_plugin',
+                                      id='params_only_method', type='method',
+                                      deprecated=False, migrated=False)
+        result_stub = unittest.mock.Mock()
+        with (tempfile.TemporaryDirectory() as workdir,
+              unittest.mock.patch.object(command, '_get_action',
+                                         return_value=action_stub),
+              unittest.mock.patch.object(command, '_execute_action',
+                                         return_value=[result_stub]) as run):
+            output = os.path.join(workdir, 'output')
+            result = CliRunner().invoke(command, [
+                '--p-name', 'sample', '--p-age', '3', '--p-Age', '17',
+                '--output-dir', output, '--verbose',
+            ])
+            self.assertEqual(result.exit_code, 0,
+                             (result.output, result.exception))
+            self.assertEqual(run.call_args.args[1],
+                             {'name': 'sample', 'age': 3, 'Age': 17})
+            result_stub.save.assert_called_once_with(
+                os.path.join(output, 'MappingOut'))
 
 
 class TestMigrated(unittest.TestCase):
