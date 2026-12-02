@@ -1025,6 +1025,36 @@ class TestMetadataSupport(MetadataTestsBase):
 
 
 class TestMetadataColumnSupport(MetadataTestsBase):
+    def test_mixed_case_metadata_column_options(self):
+        plugin = get_dummy_plugin()
+        state = get_plugin_state(plugin)
+        action = plugin.actions['identity_with_metadata_column']
+        action_state = state['actions'][action.id]
+        for item in action_state['signature']:
+            if item['name'] == 'metadata':
+                item['name'] = 'MetaData'
+
+        command = ActionCommand('mixed-case-metadata-column', state,
+                                action_state)
+        with (unittest.mock.patch.object(command, '_get_action',
+                                         return_value=action),
+              unittest.mock.patch.object(
+                  command, '_execute_action',
+                  return_value=[Artifact.load(self.input_artifact)]) as run):
+            result = self.runner.invoke(command, [
+                '--i-ints', self.input_artifact,
+                '--m-MetaData-file', self.metadata_file1,
+                '--m-MetaData-column', 'col1',
+                '--o-out', self.output_artifact,
+                '--verbose',
+            ])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        arguments = run.call_args.args[1]
+        self.assertEqual(set(arguments), {'ints', 'MetaData'})
+        self.assertEqual(arguments['MetaData'].name, 'col1')
+        self.assertTrue(os.path.exists(self.output_artifact))
+
     # Neither md file or column params provided
     def test_required_missing_file_and_column(self):
         result = self._run_command(
