@@ -30,6 +30,8 @@ from rachis.sdk import Artifact, Visualization, ResultCollection
 from rachis_cli.builtin.info import info
 from rachis_cli.builtin.tools import tools
 from rachis_cli.commands import PluginCommand, RootCommand
+from rachis_cli.click.command import ToolCommand
+from rachis_cli.click.option import GeneratedOption, NoDefault
 from rachis_cli.click.type import QIIME2Type
 from rachis_cli.core.state import get_plugin_state
 from rachis_cli.util import (
@@ -124,6 +126,35 @@ def _register_higher_union_bool_flag_action():
                 'Test if a higher-union bool parameter can change output'),
         )
     return plugin
+
+
+class TestGeneratedBooleanHelp(unittest.TestCase):
+
+    def test_hint_preserves_default_and_required_states(self):
+        runner = CliRunner()
+        choices = [
+            (False, 'Select samples.', '[default: False]'),
+            (None, None, '[optional]'),
+            (NoDefault, None, '[required]'),
+        ]
+        for default, description, state in choices:
+            with self.subTest(state=state):
+                option = GeneratedOption(
+                    prefix='p', name='exclude_ids', repr=repr(Bool),
+                    ast=Bool.to_ast(), multiple=None, is_bool_flag=True,
+                    metadata=None, metavar='', description=description,
+                    default=default)
+                command = ToolCommand('boolean-flag', params=[option])
+                result = runner.invoke(command, ['--help'])
+                self.assertEqual(result.exit_code, 0, result.exception)
+                help_text = ' '.join(result.output.split())
+                self.assertIn('Use --p-exclude-ids for True or '
+                              '--p-no-exclude-ids for False.', help_text)
+                self.assertIn('Both flags can be used without a value.',
+                              help_text)
+                self.assertIn(state, help_text)
+                if description is not None:
+                    self.assertIn(description, help_text)
 
 
 class CliTests(unittest.TestCase):
