@@ -49,6 +49,12 @@ class GeneratedOption(click.Option):
         attrs['multiple'] = multiple is not None
         attrs['param_decls'] = [opt]
         attrs['required'] = default is NoDefault
+        if is_bool_flag and multiple is None:
+            flag_help = (
+                f'Use --{prefix}-{yes} for True or --{prefix}-{no} for False. '
+                'Both flags can be used without a value.'
+            )
+            description = f'{description}  {flag_help}' if description else flag_help
         attrs['help'] = self._add_default(description, default)
         if default is not NoDefault:
             attrs['default'] = default
