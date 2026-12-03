@@ -45,12 +45,12 @@ if [ -n "${_rachis_meta}" ]; then
   _rachis_completion()
   {
     # If the completion script exists, attempt completion by invoking the
-    # script in a subshell, supplying COMP_WORDS and COMP_CWORD. Capture the
+    # script in a subshell, passing each word as a separate argument. Capture the
     # output as the completion reply. If the completion script failed, don't
     # attempt completion.
     if [[ -f "${_RACHIS_COMPLETION_PATH}" ]] ; then
-      COMPREPLY=( $(COMP_WORDS="${COMP_WORDS[*]}" COMP_CWORD="${COMP_CWORD}" \
-                    "${_RACHIS_COMPLETION_PATH}" 2> /dev/null) )
+      COMPREPLY=( $(COMP_CWORD="${COMP_CWORD}" "${_RACHIS_COMPLETION_PATH}" \
+                    "${COMP_WORDS[@]}" 2> /dev/null) )
 
       if [[ $? != 0 ]]; then
         unset COMPREPLY

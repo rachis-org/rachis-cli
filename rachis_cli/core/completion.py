@@ -121,7 +121,7 @@ COMPLETION_SCRIPT_TEMPLATE = """\
 
 _rachis_completion()
 {{
-  local COMP_WORDS=(${{COMP_WORDS[*]}})
+  local COMP_WORDS=("$@")
   local incomplete
   if [[ ${{COMP_CWORD}} -lt 0 ]] ; then
     COMP_CWORD="${{#COMP_WORDS[*]}}"
@@ -138,7 +138,7 @@ _rachis_completion()
   return 0
 }}
 
-_rachis_completion
+_rachis_completion "$@"
 """
 
 COMMAND_REPLY_TEMPLATE = """\
