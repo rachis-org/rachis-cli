@@ -149,9 +149,9 @@ do
   nextword="${{COMP_WORDS[nextpos]}}"
   if [[ ${{nextpos}} -eq ${{COMP_CWORD}} ]] ; then
     if [[ ${{incomplete}} == -* ]] ; then
-      echo "$(compgen -W "{options}" -- $incomplete)"
+      echo "$(compgen -W "{options}" -- "$incomplete")"
     else
-      echo "$(compgen -W "{subcmd_names}" -- $incomplete)"
+      echo "$(compgen -W "{subcmd_names}" -- "$incomplete")"
     fi
     return 0
   else

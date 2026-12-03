@@ -37,7 +37,8 @@ def get_cache_dir():
 
 def get_completion_path():
     import os.path
-    return os.path.join(get_cache_dir(), 'completion.sh')
+    # Keep old launchers compatible with their cached script after upgrades.
+    return os.path.join(get_cache_dir(), 'completion-v2.sh')
 
 
 def get_cli_command_names():
