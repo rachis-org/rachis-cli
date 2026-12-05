@@ -365,6 +365,25 @@ class TestInspectMetadata(unittest.TestCase):
                   'directory %s\n' % (self.ints1, output_path)
         self.assertEqual(success, result.output)
 
+    def test_export_provenance(self):
+        import hashlib
+
+        output_path = os.path.join(self.tempdir, 'output')
+        result = self.runner.invoke(tools, [
+            'export', '--input-path', self.ints1, '--output-path', output_path,
+            '--show-provenance',
+        ])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(str(Artifact.load(self.ints1).uuid), result.output)
+        self.assertIn('Rachis version:', result.output)
+        files = [name for name in os.listdir(output_path)
+                 if os.path.isfile(os.path.join(output_path, name))]
+        self.assertTrue(files)
+        for file_name in files:
+            with open(os.path.join(output_path, file_name), 'rb') as exported:
+                checksum = hashlib.md5(exported.read()).hexdigest()
+            self.assertIn(f'{checksum}  {file_name}', result.output)
+
     def test_export_visualization_to_dir_success_message(self):
         output_path = os.path.join(self.tempdir, 'output')
         result = self.runner.invoke(tools, [

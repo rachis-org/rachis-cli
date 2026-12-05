@@ -99,9 +99,22 @@ def tools():
 @click.option('--output-format', required=False,
               help='Format which the data should be exported as. '
               'This option cannot be used with Visualizations')
-def export_data(input_path, output_path, output_format):
+@click.option('--show-provenance', is_flag=True,
+              help='Report the source UUID, Rachis version, and exported '
+              'file MD5 checksums. Export to a new or empty directory.')
+def export_data(input_path, output_path, output_format, show_provenance):
+    import hashlib
+    from pathlib import Path
+
     import rachis.sdk
     from rachis_cli.core.config import CONFIG
+
+    destination = Path(output_path)
+    if (show_provenance and destination.is_dir()
+            and next(destination.iterdir(), None) is not None):
+        raise click.BadParameter('Use a new or empty directory with '
+                                 '--show-provenance.',
+                                 param_hint='--output-path')
 
     result = rachis.sdk.Result.load(input_path)
 
@@ -111,6 +124,22 @@ def export_data(input_path, output_path, output_format):
     success = 'Exported %s as %s to %s %s' % (input_path, output_format,
                                               output_type, output_path)
     click.echo(CONFIG.cfg_style('success', success))
+    if show_provenance:
+        click.echo(f'Source UUID: {result.uuid}')
+        click.echo(f'Rachis version: {rachis.__version__}')
+        click.echo('MD5 checksums:')
+        if destination.is_file():
+            paths = [(destination, destination.name)]
+        else:
+            paths = [(path, path.relative_to(destination).as_posix())
+                     for path in sorted(destination.rglob('*'))
+                     if path.is_file()]
+        for path, relative_name in paths:
+            with path.open('rb') as exported:
+                digest = hashlib.md5(usedforsecurity=False)
+                for chunk in iter(lambda: exported.read(1024 * 1024), b''):
+                    digest.update(chunk)
+            click.echo(f'{digest.hexdigest()}  {relative_name}')
 
 
 def _print_descriptions(descriptions, tsv):
