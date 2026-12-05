@@ -1290,7 +1290,10 @@ def provenance_replay(
     try:
         in_fp = rachis_cli.util.try_as_cache_input(in_fp)
     except ValueError:
-        pass
+        if not os.path.exists(in_fp):
+            raise click.BadParameter(
+                f'Path {in_fp!r} does not exist.', param_hint='--in-fp'
+            ) from None
 
     replay_provenance(
         usage_driver=usage_driver_type,

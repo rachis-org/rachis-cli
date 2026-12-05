@@ -1035,6 +1035,19 @@ class TestReplay(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tempdir)
 
+    def test_replay_provenance_missing_input(self):
+        in_fp = os.path.join(self.tempdir, 'missing.qza')
+        out_fp = os.path.join(self.tempdir, 'rendered.txt')
+        result = self.runner.invoke(
+            tools,
+            ['replay-provenance', '--in-fp', in_fp, '--out-fp', out_fp]
+        )
+        self.assertEqual(result.exit_code, 2)
+        self.assertIn('Invalid value for --in-fp', result.output)
+        self.assertIn('missing.qza', result.output)
+        self.assertNotIn('Traceback', result.output)
+        self.assertFalse(os.path.exists(out_fp))
+
     def test_replay_provenance_cache(self):
         cache = Cache(os.path.join(self.tempdir, 'cache'))
         int_seq1 = Artifact.import_data('IntSequence1', [1, 2, 3])
