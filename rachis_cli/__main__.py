@@ -15,7 +15,7 @@ ROOT_COMMAND_HELP = """\
 rachis command-line interface (rachis-cli)
 ------------------------------------------
 
-To get help with rachis, visit https://qiime2.org.
+To get help with rachis, visit https://library.rachis.org/stacks.
 
 To enable tab completion in Bash, run the following command or add it to your \
 .bashrc/.bash_profile:
