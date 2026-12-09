@@ -63,7 +63,7 @@ def _echo_plugins():
             click.echo('%s: %s' % (name, plugin['version']))
     else:
         click.secho('No plugins are currently installed.\n'
-                    'Find plugins at https://library.qiime2.org.')
+                    'Find plugins at https://library.rachis.org.')
 
 
 @click.command(help='Display information about current deployment.',
