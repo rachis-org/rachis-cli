@@ -112,12 +112,12 @@ def info(config_level):
 
     click.secho('\nGetting help', fg='green')
     click.secho('To find help and learning resources, visit '
-                'https://qiime2.org.')
+                'https://library.rachis.org/stacks.')
 
     if config_level:
         click.secho('To get help with configuring and/or understanding '
                     'rachis parallelization, visit '
-                    'https://use.qiime2.org/en/stable/references/'
+                    'https://use.rachis.org/en/stable/references/'
                     'parallel-configuration.html')
 
     click.secho('\n')

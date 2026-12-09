@@ -596,7 +596,7 @@ def view(result_path, port, verbose):
     if not os.getenv('DISPLAY') and sys.platform != 'darwin':
         raise click.UsageError(
             'Result viewing is currently not supported in headless '
-            'environments. You can view Results at https://view.qiime2.org, '
+            'environments. You can view Results at https://view.rachis.org, '
             'or move the Result to an environment with a display and view it '
             'with `rachis tools view`.')
 
