@@ -857,6 +857,45 @@ class TestPeek(unittest.TestCase):
         self.assertEqual(result.output.count('\t'), 9)
         self.assertEqual(result.output.count('\n'), 3)
 
+    def test_filename_column_width(self):
+        # the column is as wide as the base names it shows, not the paths
+        result = self.runner.invoke(tools, ['peek', self.artifact, self.viz])
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("artifact.qza   Mapping", result.output)
+
+    def _save_with_same_basename(self):
+        mapping = Artifact.import_data('Mapping', {'foo': 'bar'})
+        ints = Artifact.import_data('IntSequence1', [0, 42, 43], list)
+        paths = []
+        for dirname, artifact in [('a', mapping), ('b', ints)]:
+            os.mkdir(os.path.join(self.tempdir, dirname))
+            path = os.path.join(self.tempdir, dirname, 'artifact.qza')
+            artifact.save(path)
+            paths.append(path)
+        return paths, [str(mapping.uuid), str(ints.uuid)]
+
+    def test_same_basename(self):
+        paths, uuids = self._save_with_same_basename()
+        result = self.runner.invoke(tools, ['peek'] + paths)
+        self.assertEqual(result.exit_code, 0)
+        lines = result.output.splitlines()
+        self.assertEqual(len(lines), 3)
+        # one row per path, in the order given, showing the paths as given
+        for line, path, uuid in zip(lines[1:], paths, uuids):
+            self.assertTrue(line.startswith(path + ' '))
+            self.assertIn(uuid, line)
+
+    def test_same_basename_tsv(self):
+        paths, uuids = self._save_with_same_basename()
+        result = self.runner.invoke(tools, ['peek', '--tsv'] + paths)
+        self.assertEqual(result.exit_code, 0)
+        lines = result.output.splitlines()
+        self.assertEqual(len(lines), 3)
+        for line, path, uuid in zip(lines[1:], paths, uuids):
+            filename, _, line_uuid, _ = line.split('\t')
+            self.assertEqual(filename, path)
+            self.assertEqual(line_uuid, uuid)
+
 
 class TestListTypes(unittest.TestCase):
     def setUp(self):

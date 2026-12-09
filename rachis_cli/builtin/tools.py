@@ -301,16 +301,20 @@ def peek(paths, tsv):
     import rachis.sdk
     from rachis_cli.core.config import CONFIG
 
-    metadatas = {os.path.basename(path):
-                 rachis.sdk.Result.peek(path) for path in paths}
+    metadatas = [rachis.sdk.Result.peek(path) for path in paths]
+    names = [os.path.basename(path) for path in paths]
+    # show the paths as given when base names collide, so rows can be told
+    # apart
+    if len(set(names)) < len(names):
+        names = list(paths)
 
     if tsv:
         click.echo("Filename\tType\tUUID\tData Format")
-        for path, m in metadatas.items():
-            click.echo(f"{path}\t{m.type}\t{m.uuid}\t{m.format}")
+        for name, m in zip(names, metadatas):
+            click.echo(f"{name}\t{m.type}\t{m.uuid}\t{m.format}")
 
     elif len(metadatas) == 1:
-        metadata = metadatas[os.path.basename(paths[0])]
+        metadata = metadatas[0]
         click.echo(CONFIG.cfg_style('type', "UUID")+":        ", nl=False)
         click.echo(metadata.uuid)
         click.echo(CONFIG.cfg_style('type', "Type")+":        ", nl=False)
@@ -325,15 +329,15 @@ def peek(paths, tsv):
         COLUMN_UUID = "UUID"
         COLUMN_DATA_FORMAT = "Data Format"
 
-        filename_width = max([len(p) for p in paths]
+        filename_width = max([len(n) for n in names]
                              + [len(COLUMN_FILENAME)])
-        type_width = max([len(i.type) for i in metadatas.values()]
+        type_width = max([len(i.type) for i in metadatas]
                          + [len(COLUMN_TYPE)])
-        uuid_width = max([len(i.uuid) for i in metadatas.values()]
+        uuid_width = max([len(i.uuid) for i in metadatas]
                          + [len(COLUMN_UUID)])
         data_format_width = \
             max([len(i.format) if i.format is not None else 0
-                 for i in metadatas.values()] + [len(COLUMN_DATA_FORMAT)])
+                 for i in metadatas] + [len(COLUMN_DATA_FORMAT)])
 
         padding = 2
         format_string = f"{{f:<{filename_width + padding}}} " + \
@@ -348,10 +352,10 @@ def peek(paths, tsv):
                 u=COLUMN_UUID,
                 d=COLUMN_DATA_FORMAT),
             bold=True, fg="green")
-        for path, m in metadatas.items():
+        for name, m in zip(names, metadatas):
             click.echo(
                 format_string.format(
-                    f=path,
+                    f=name,
                     t=m.type,
                     u=m.uuid,
                     d=(m.format if m.format is not None else 'N/A')))
